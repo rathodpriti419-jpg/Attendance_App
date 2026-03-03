@@ -63,6 +63,12 @@ class _LoginPageState extends State<LoginPage>
   }
 
   @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: FadeTransition(
@@ -124,7 +130,7 @@ class _LoginPageState extends State<LoginPage>
   }
 }
 
-/// ================= ATTENDANCE PAGE =================
+/// ================= ATTENDANCE HOME PAGE =================
 
 class AttendanceHomePage extends StatefulWidget {
   @override
@@ -223,7 +229,6 @@ class _AttendanceHomePageState extends State<AttendanceHomePage> {
             padding: EdgeInsets.all(16),
             child: Column(
               children: [
-
                 Text("📚 Attendance Manager",
                     style: TextStyle(
                         color: Colors.white,
@@ -236,6 +241,20 @@ class _AttendanceHomePageState extends State<AttendanceHomePage> {
                   onPressed: pickDate,
                   icon: Icon(Icons.calendar_today),
                   label: Text(formattedDate),
+                ),
+
+                SizedBox(height: 10),
+
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => ViewAttendancePage()),
+                    );
+                  },
+                  icon: Icon(Icons.visibility),
+                  label: Text("View Stored Data"),
                 ),
 
                 SizedBox(height: 15),
@@ -278,71 +297,55 @@ class _AttendanceHomePageState extends State<AttendanceHomePage> {
                         calculatePercentage(
                             globalStudents[index]);
 
-                        return AnimatedContainer(
-                          duration: Duration(milliseconds: 400),
+                        return Card(
                           margin:
                           EdgeInsets.symmetric(vertical: 8),
-                          child: Card(
-                            shape: RoundedRectangleBorder(
-                                borderRadius:
-                                BorderRadius.circular(20)),
-                            elevation: 10,
-                            child: Padding(
-                              padding:
-                              EdgeInsets.all(15),
-                              child: Column(
-                                children: [
-                                  ListTile(
-                                    title: Text(
-                                      globalStudents[index]
-                                          .name,
-                                      style: TextStyle(
-                                          fontWeight:
-                                          FontWeight.bold),
-                                    ),
-                                    subtitle: Text(
-                                        "Attendance: ${percent.toStringAsFixed(1)}%"),
-                                    trailing: Switch(
-                                      value: isPresent,
-                                      activeColor:
-                                      Colors.green,
-                                      onChanged:
-                                          (value) {
-                                        toggleAttendance(
-                                            index);
+                          child: Padding(
+                            padding: EdgeInsets.all(15),
+                            child: Column(
+                              children: [
+                                ListTile(
+                                  title: Text(
+                                    globalStudents[index].name,
+                                    style: TextStyle(
+                                        fontWeight:
+                                        FontWeight.bold),
+                                  ),
+                                  subtitle: Text(
+                                      "Attendance: ${percent.toStringAsFixed(1)}%"),
+                                  trailing: Switch(
+                                    value: isPresent,
+                                    activeColor: Colors.green,
+                                    onChanged: (value) {
+                                      toggleAttendance(index);
+                                    },
+                                  ),
+                                ),
+                                LinearProgressIndicator(
+                                  value: percent / 100,
+                                  minHeight: 6,
+                                ),
+                                Row(
+                                  mainAxisAlignment:
+                                  MainAxisAlignment.end,
+                                  children: [
+                                    IconButton(
+                                      icon: Icon(Icons.edit,
+                                          color: Colors.blue),
+                                      onPressed: () {
+                                        editStudent(index);
                                       },
                                     ),
-                                  ),
-                                  LinearProgressIndicator(
-                                    value: percent / 100,
-                                    minHeight: 6,
-                                  ),
-                                  Row(
-                                    mainAxisAlignment:
-                                    MainAxisAlignment.end,
-                                    children: [
-                                      IconButton(
-                                        icon: Icon(Icons.edit,
-                                            color:
-                                            Colors.blue),
-                                        onPressed: () {
-                                          editStudent(
-                                              index);
-                                        },
-                                      ),
-                                      IconButton(
-                                        icon: Icon(Icons.delete,
-                                            color:
-                                            Colors.red),
-                                        onPressed: () {
-                                          removeStudent(
-                                              index);
-                                        },
-                                      )
-                                    ],
-                                  )
-                                ],
-                              ),
+                                    IconButton(
+                                      icon: Icon(Icons.delete,
+                                          color: Colors.red),
+                                      onPressed: () {
+                                        removeStudent(index);
+                                      },
+                                    )
+                                  ],
+                                )
+                              ],
                             ),
                           ),
                         );
@@ -353,6 +356,91 @@ class _AttendanceHomePageState extends State<AttendanceHomePage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// ================= VIEW ATTENDANCE PAGE =================
+
+class ViewAttendancePage extends StatefulWidget {
+  @override
+  _ViewAttendancePageState createState() =>
+      _ViewAttendancePageState();
+}
+
+class _ViewAttendancePageState
+    extends State<ViewAttendancePage> {
+
+  void deleteAttendance(String date) {
+    setState(() {
+      for (var student in globalStudents) {
+        student.attendance.remove(date);
+      }
+    });
+  }
+
+  Set<String> getAllDates() {
+    Set<String> dates = {};
+    for (var student in globalStudents) {
+      dates.addAll(student.attendance.keys);
+    }
+    return dates;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Set<String> allDates = getAllDates();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text("Stored Attendance Data"),
+      ),
+      body: allDates.isEmpty
+          ? Center(child: Text("No Attendance Data Found"))
+          : ListView.builder(
+          itemCount: allDates.length,
+          itemBuilder: (context, index) {
+            String date =
+            allDates.elementAt(index);
+
+            return Card(
+              margin: EdgeInsets.all(10),
+              child: Padding(
+                padding: EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment:
+                      MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text("Date: $date",
+                            style: TextStyle(
+                                fontWeight:
+                                FontWeight.bold)),
+                        IconButton(
+                          icon: Icon(Icons.delete,
+                              color: Colors.red),
+                          onPressed: () {
+                            deleteAttendance(date);
+                          },
+                        )
+                      ],
+                    ),
+                    Divider(),
+                    ...globalStudents.map((student) {
+                      bool present =
+                          student.attendance[date] ??
+                              false;
+                      return Text(
+                          "${student.name} - ${present ? "Present" : "Absent"}");
+                    }).toList(),
+                  ],
+                ),
+              ),
+            );
+          }),
     );
   }
 }
